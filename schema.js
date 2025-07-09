@@ -1,7 +1,5 @@
 const Joi=require("joi")
 
-
-
 const allowedCategories = [
     "Beachfront","Rooms", "Luxury Resorts", "Entire Homes", "Urban Stays", "Business Stays", 
     "Cabins", "Camping", "Trending", "Fine Dining", "Ski Resorts", "Resorts with Pools","Near Airports"
