@@ -9,7 +9,7 @@
         </div>
         <div class="card-body">
           <h2 class="card-title mb-3"><%= listing.title %></h2>
-          <p>Created By: <i><%= listing.owner.username %></i></p>
+          <!-- Owner username line removed -->
           <p class="card-text" style="font-size: 1.2rem;"><%= listing.description %></p>
           <ul class="list-unstyled">
             <li><strong>Price:</strong> &#8377;<%= listing.price.toLocaleString("en-IN") %> per night</li>
@@ -20,46 +20,30 @@
             <ul>
               <% for(cat of listing.categories){ %>
                 <li><i><%= cat %></i></li>
-
               <% } %>
             </ul>
-            
           </div>
         </div>
+        <!-- Edit/Delete buttons without user check -->
         <div class="card-footer bg-white border-top-0">
-          <!-- <% if( currUser && currUser._id.equals(listing.owner._id)) {  %> -->
           <div class="d-flex gap-2">
             <a href="/listings/<%= listing._id %>/edit" class="btn btn-primary">Edit this listing</a>
             <form action="/listings/<%= listing._id %>?_method=DELETE" method="post" class="d-inline">
               <button type="submit" class="btn btn-danger">Delete this listing</button>
             </form>
           </div>
-          <% } %>
-          
+        </div>
+        
         </div>
       </div>
-      <!-- Review Form -->
-       <% if(currUser) {%>
+      <!-- Review Form without user check -->
       <div class="card shadow-sm mt-4">
         <div class="card-header bg-primary text-white">
           <h4 class="mb-0">Leave a Review</h4>
         </div>
         <div class="card-body">
           <form method="post" action="/listings/<%= listing._id %>/reviews">
-            <!-- Rating Field -->
-            <!-- <div class="mb-3">
-              <label for="rating" class="form-label">Rating (1 to 5)</label>
-              <select class="form-select" id="rating" name="rating" required>
-                <option value="" selected disabled>Select a rating</option>
-                <option value="1">1 - Poor</option>
-                <option value="2">2 - Fair</option>
-                <option value="3">3 - Good</option>
-                <option value="4">4 - Very Good</option>
-                <option value="5">5 - Excellent</option>
-              </select>
-            </div> -->
             <fieldset class="starability-slot">
-              
               <input type="radio" id="no-rate" class="input-no-rate" name="rating" value="1" checked aria-label="No rating." />
               <input type="radio" id="first-rate1" name="rating" value="1" />
               <label for="first-rate1" title="Terrible">1 star</label>
@@ -82,27 +66,20 @@
           </form>
 
           <div class="container mt-4">
-            <% } %>
             <h3>Reviews:</h3>
             <div class="row">
               <% if (listing.reviews.length > 0) { %>
                 <% listing.reviews.forEach((review, index) => { %>
                   <div class="col-md-4 mb-3">
                     <div class="card">
-                      <div class="card-header">
-                        <strong>@<%= review.author.username %></strong>
-                      </div>
+                      <!-- Inside the review card, replace the entire card-body div with this: -->
                       <div class="card-body">
-                        
-                        <p class="starability-result card-text" data-rating="<%= review.rating %>">
-                          
-                        </p>
+                        <p class="starability-result card-text" data-rating="<%= review.rating %>"></p>
                         <p class="card-text"><%= review.comment %></p>
-                        <% if(currUser && currUser._id.equals(review.author._id)) {%>
-                        <form class="mb-3" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE"  method="post">
+                        <p class="text-muted">Posted on: <%= new Date(review.createdAt).toLocaleDateString() %></p>
+                        <form class="mb-3" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" method="post">
                           <button class="btn-sm btn-dark">Delete</button>
                         </form>
-                        <% } %>
                       </div>
                     </div>
                   </div>

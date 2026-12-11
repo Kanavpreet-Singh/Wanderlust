@@ -1,44 +1,32 @@
-const mongoose = require('mongoose')
-const schema=mongoose.Schema
-const Review=require("./reviews")
-const listingSchema=new schema({
-    title:{type:String,required:true},
-    description:String,
-    image:{
-        url:String,
-        filename:String,
-        
+const mongoose = require('mongoose');
+const schema = mongoose.Schema;
+
+const listingSchema = new schema({
+    title: {type: String, required: true},
+    description: {type: String, default: "No description provided"},
+    image: {
+        url: {type: String, default: "https://images.unsplash.com/photo-1625505826533-5c80aca7d8d1"},
+        filename: {type: String, default: "default-image"}
     },
-    price:Number,
-    location:String,
-    country:String,
-    reviews:[
+    price: {type: Number, default: 0, min: 0},
+    location: {type: String, default: "Unknown"},
+    country: {type: String, default: "Unknown"},
+    reviews: [
         {
-            type:mongoose.Schema.Types.ObjectId,
-            ref:"Review"
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Review"
         }
     ],
-    owner:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"User"
-    },
-    categories:[
+    categories: [
         {
-            type:String
+            type: String
         }
-    ]
+    ],
+    createdAt: {type: Date, default: Date.now}
+});
 
-})
-
-listingSchema.post("findOneAndDelete",async(listing)=>{
-    if(listing){
-        await Review.deleteMany({_id:{$in:listing.reviews}})
-    }
-
-})
-
-const Listing=mongoose.model("Listing",listingSchema) 
-module.exports=Listing
+const Listing = mongoose.model("Listing", listingSchema);
+module.exports = Listing;
 
 
 

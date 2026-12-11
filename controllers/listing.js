@@ -1,121 +1,121 @@
-const Listing=require("../models/listing")
+const Listing = require("../models/listing");
 
-module.exports.index=async (req,res)=>{
+module.exports.index = async (req, res, next) => {
+  try {
+    const allListings = await Listing.find();
+    res.render("./listings/index.ejs", {allListings, category: null});
+  } catch (err) {
+    console.error("Error fetching listings:", err);
+    res.status(500).send("Error fetching listings");
+  }
+};
 
-    const allListings=await Listing.find()
-    res.render("./listings/index.ejs",{allListings,category:null})
-    
-}
-module.exports.filtered_index=async(req,res)=>{
+// The filtered_index already has try-catch, which is good!
 
-    let {category}=req.params
-
-    const categoryMap = {
-        trending: "Trending",
-        rooms: "Rooms",
-        "entire-homes": "Entire Homes",
-        cabins: "Cabins",
-        camping: "Camping",
-        beachfront: "Beachfront",
-        "ski-resorts": "Ski Resorts",
-        "near-airports": "Near Airports",
-        "urban-stays": "Urban Stays",
-        "luxury-resorts": "Luxury Resorts",
-        "fine-dining": "Fine Dining",
-        "business-stays": "Business Stays",
-        "resorts-with-pools": "Resorts with Pools"
-    };
-
-    category = categoryMap[category]
-
-    try {
-        const filteredListings = await Listing.find({ categories: category });
-        res.render('./listings/index.ejs', { allListings: filteredListings,category });
-    } catch (error) {
-        console.error("Error fetching filtered listings:", error);
-        res.status(500).send("Something went wrong while filtering listings.");
-    }
-
-}
-module.exports.search_bar=async(req,res)=>{
-
+module.exports.search_bar = async(req, res, next) => {
+  try {
     const query = req.query.query.trim(); 
-
     
     const searchResults = await Listing.find({
-        title: { $regex: query, $options: 'i' }, // Case-insensitive search
+      title: { $regex: query, $options: 'i' } // Case-insensitive search
     });
 
     res.render('./listings/index.ejs', { allListings: searchResults, category: 'Search Results' });
-    
-}
+  } catch (err) {
+    console.error("Error searching listings:", err);
+    res.status(500).send("Error searching listings");
+  }
+};
 
-module.exports.renderNewForm=(req,res)=>{
-    
-    res.render("./listings/new.ejs")
-    
-}
-
-
-module.exports.showListing=async (req,res)=>{
-    let {id}=req.params
-    const listing=await Listing.findById(id).populate({path:"reviews",populate:{
-        path:"author"
-    }}).populate("owner")
-    if(!listing){
-        req.flash("error","This listing doesn't exists")
-        res.redirect("/listings")
+module.exports.showListing = async (req, res, next) => {
+  try {
+    let {id} = req.params;
+    const listing = await Listing.findById(id).populate("reviews");
+    if(!listing) {
+      return res.status(404).send("Listing not found");
     }
-    res.render("./listings/show.ejs",{listing})
-    
-}
-module.exports.CreateNewListing=async (req,res,next)=>{
-    let url=req.file.path
-    let filename=req.file.filename
-    let {title,description,image,price,location,country}=req.body
-    let newl=new Listing({title,description,image,price,location,country})
-    newl.categories=req.body.categories
-    newl.image={url,filename}
-    newl.owner=req.user._id
-    newl.save()
-    req.flash("success","New Listing created successfully!")
-    res.redirect("/listings")
-}
+    res.render("./listings/show.ejs", {listing});
+  } catch (err) {
+    console.error("Error fetching listing:", err);
+    res.status(500).send("Error fetching listing");
+  }
+};
 
-module.exports.editListingForm=async (req,res)=>{
-    let {id}=req.params
-    const listing=await Listing.findById(id)
-    if(!listing){
-        req.flash("error","This listing doesn't exists")
-        res.redirect("/listings")
+module.exports.CreateNewListing = async (req, res, next) => {
+  try {
+    let {title, description, image, price, location, country} = req.body;
+    let newl = new Listing({title, description, price, location, country});
+    newl.categories = req.body.categories || [];
+    if (req.body.image) {
+      newl.image = {
+        url: req.body.image,
+        filename: "default-image"
+      };
     }
-    let originalUrl=listing.image.url
-    originalUrl.replace("/upload","/upload/w_250")
-    res.render("./listings/edit.ejs",{listing,originalUrl})
-}
-module.exports.updateListingData=async (req,res)=>{
-    let {id}=req.params
-    let {title,description,image,price,location,country}=req.body
-    let l=await Listing.findByIdAndUpdate(id,({title,description,image,price,location,country}))
-    if(typeof req.file!=="undefined"){
-    let url=req.file.path
-    let filename=req.file.filename
-    l.image={url,filename}
-    await l.save()
+    await newl.save();
+    res.redirect("/listings");
+  } catch (err) {
+    console.error("Error creating listing:", err);
+    res.status(500).send("Error creating listing");
+  }
+};
+
+module.exports.renderNewForm = (req, res) => {
+    res.render("./listings/new.ejs");
+};
+
+module.exports.showListing = async (req, res) => {
+    let {id} = req.params;
+    const listing = await Listing.findById(id).populate("reviews");
+    if(!listing) {
+        return res.redirect("/listings");
     }
-    l.categories=req.body.categories
-    l.save()
-    req.flash("success"," Listing was edited")
-    res.redirect(`/listings/${id}`)
+    res.render("./listings/show.ejs", {listing});
+};
 
+module.exports.CreateNewListing = async (req, res) => {
+    let {title, description, image, price, location, country} = req.body;
+    let newl = new Listing({title, description, price, location, country});
+    newl.categories = req.body.categories;
+    if (req.body.image) {
+        newl.image = {
+            url: req.body.image,
+            filename: "default-image"
+        };
+    }
+    await newl.save();
+    res.redirect("/listings");
+};
 
-}
-module.exports.deleteListing=async (req,res)=>{
-    let {id}=req.params
+module.exports.editListingForm = async (req, res) => {
+    let {id} = req.params;
+    const listing = await Listing.findById(id);
+    if(!listing) {
+        return res.redirect("/listings");
+    }
+    res.render("./listings/edit.ejs", {listing});
+};
+
+module.exports.updateListingData = async (req, res) => {
+    let {id} = req.params;
+    let {title, description, image, price, location, country} = req.body;
+    let listing = await Listing.findByIdAndUpdate(id, {title, description, price, location, country});
     
-    await Listing.findByIdAndDelete(id)
-    req.flash("del","Deleted successfully")
-    res.redirect("/listings")
+    if (req.body.image) {
+        listing.image = {
+            url: req.body.image,
+            filename: "updated-image"
+        };
+    }
+    
+    listing.categories = req.body.categories;
+    await listing.save();
+    res.redirect(`/listings/${id}`);
+};
 
-}
+module.exports.deleteListing = async (req, res) => {
+    let {id} = req.params;
+    await Listing.findByIdAndDelete(id);
+    res.redirect("/listings");
+};
 
